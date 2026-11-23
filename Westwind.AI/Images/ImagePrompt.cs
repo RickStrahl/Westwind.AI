@@ -71,16 +71,13 @@ namespace Westwind.AI.Images
             set => SetField(ref _baseImages, value);
         }
 
-        /// <summary>
-        /// Values dall-e-3 (default) 
-        /// * 1024x1024  (default)
-        /// * 1792x1024
-        /// * 1024x1792
-        /// 
-        /// Values: gpt-image-1
+        /// <summary>   
+        /// Values: gpt-image
         /// * 1024x1024
         /// * 1536x1024
         /// * 1024x1536
+        /// v2.5 can use any size that is multiple of 16 up to 
+        /// max 4k resolution in width and height.  (e.g. 1024x1024, 2048x2048, 3840x2160, 1024x1536, 1536x1024, etc.)
         /// </summary>
         public string ImageSize
         {
@@ -142,24 +139,13 @@ namespace Westwind.AI.Images
             }
         } // default is transparent background
 
-        /// <summary>
-        /// For Dall-e-3 this is always 1
-        /// </summary>
-        public int ImageCount
-        {
-            get => _imageCount;
-            set
-            {
-                if (value == _imageCount) return;
-                _imageCount = value;
-                OnPropertyChanged();
-            }
-        }
+     
 
         /// <summary>
         /// Values:
-        /// * dall-e-3 (default)
-        /// * dall-e-2 
+        /// * gpt-image-2.5-sunburst (default OpenAiImageGeneration.DEFAULT_MODEL) 
+        /// * gpt-image-2.6-flare 
+        /// etc.
         /// </summary>
         public string Model
         {
@@ -172,22 +158,17 @@ namespace Westwind.AI.Images
             }
         }
 
-        [JsonIgnore]
-        public bool IsDalle3 => Model?.StartsWith("dall-e") ?? true;
 
         [JsonIgnore]
-        public bool IsGtpImage1 => Model?.StartsWith("gpt-image") ?? false;
+        public bool IsGtpImage => Model?.StartsWith("gpt-image") ?? false;
 
         [JsonIgnore]
         public List<string> ImageSizes
         {
             get
-            {
-                if (IsDalle3)
-                    return ["1024x1024", "1792x1024", "1024x1792", "auto"];
-
-                // gpt-image-1
-                return ["1024x1024", "1536x1024", "1024x1536", "auto"];
+            {              
+                // gpt-image
+                return ["1024x1024", "1536x1024", "1024x1536", "1536x1024", "auto"];
             }
         }
 
@@ -195,11 +176,8 @@ namespace Westwind.AI.Images
         public List<string> Qualities
         {
             get
-            {
-                if (IsDalle3)
-                    return ["standard", "hd", "auto"];
-
-                // gpt-image-1
+            {             
+                // gpt-image
                 return ["high", "medium", "low", "auto"];
             }
         }
@@ -239,9 +217,20 @@ namespace Westwind.AI.Images
             }
         }
 
-
+        /// <summary>
+        /// Returns the result image as a binary byte[]
+        /// </summary>
         [JsonIgnore]
         public byte[] ByteData => EmbeddedBase64ToBinary(Base64Data).bytes;
+
+        /// <summary>
+        /// Returns a data:image/png;base64,...imagedata type url from the
+        /// the captured base64 data.
+        /// </summary>
+        /// <param name="mimeType">Optional image mime type.</param>
+        /// <returns></returns>
+        public string GetBase64DataUrl(string mimeType = "image/png") =>
+            "data:" + mimeType + ";base64," + Base64Data;
 
         /// <summary>
         /// Decoded an embedded base64 resource string into its binary content and mime type
@@ -527,7 +516,7 @@ namespace Westwind.AI.Images
             ImageSize = existing.ImageSize ?? "1024x1024";
             ImageQuality = existing.ImageQuality ?? "standard";
             ImageStyle = existing.ImageStyle ?? "vivid";
-            Model = existing.Model ?? "dall-e-3";
+            Model = existing.Model ?? OpenAiImageGeneration.DEFAULT_MODEL;
 
             if (!noImageData)
             {
@@ -620,7 +609,7 @@ namespace Westwind.AI.Images
         private string _imageStyle = null;
         private string _imageBackground = null;
         private string _imageFilename;
-        private string _model = "dall-e-3";
+        private string _model = OpenAiImageGeneration.DEFAULT_MODEL;
         private string _imageQuality = "auto";
         private string _variationImageFile;
         private List<string> _baseImages = new List<string>();

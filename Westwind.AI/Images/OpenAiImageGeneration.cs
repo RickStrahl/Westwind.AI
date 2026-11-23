@@ -21,6 +21,10 @@ namespace Westwind.AI.Images
     /// </summary>
     public class OpenAiImageGeneration : AiBase
     {
+
+        public const string DEFAULT_MODEL = "gpt-image-2.5-sunburst";  // default model for OpenAI
+
+
         public OpenAiImageGeneration(OpenAiConnectionConfiguration openAiAuthConfig) : base(openAiAuthConfig)
         {
             AiHttpClient = new OpenAiHttpClient(openAiAuthConfig.ActiveConnection);
@@ -52,8 +56,7 @@ namespace Westwind.AI.Images
             // structure for posting to the API
             var requiredImage = new ImageRequest()
             {
-                prompt = prompt.Prompt?.Trim(),
-                n = prompt.ImageCount,
+                prompt = prompt.Prompt?.Trim(),                
                 size = prompt.ImageSize,
                 model = prompt.Model,
                 style = prompt.ImageStyle,
@@ -61,30 +64,11 @@ namespace Westwind.AI.Images
                 background = prompt.ImageBackground              
             };
 
-            if (prompt.Model.Contains("dall-e"))
-            {
-                switch (outputFormat)
-                {
-                    case ImageGenerationOutputFormats.Url:
-                        requiredImage.response_format = "url";
-                        break;
-                    case ImageGenerationOutputFormats.Base64:
-                        requiredImage.response_format = null;
-                        break;
-                    case ImageGenerationOutputFormats.None:
-                        requiredImage.response_format = null;
-                        break;
-                    default:
-                        requiredImage.response_format = null;
-                        break;
-                }              
-            }
-            else
-            {
+           
                 requiredImage.response_format = null;
                 requiredImage.style = null;
                 requiredImage.moderation = hasBaseImages ? null : "low";
-            }
+           
 
             if (hasBaseImages)
             {
@@ -231,11 +215,11 @@ namespace Westwind.AI.Images
         //  -H "Content-Type: application/json" \
         //  -H "Authorization: Bearer $OPENAI_API_KEY" \
         //  -d '{
-        //	  "model": "dall-e-3",
+        //	  "model": "gpt-image-2.5-sunburst",
         //    "prompt": "a white siamese cat",
         //    "n": 1,
         //    "size": "1024x1024",
-        //    "model": "dall-e-3",
+        //    "model": "gpt-image-2.5-sunburst",
         //    "style": "vivid",
         //    "quality": "standard"       
         //  }

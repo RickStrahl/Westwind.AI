@@ -19,11 +19,11 @@ namespace Westwind.Ai.Test
             Configurations = OpenAiConnectionConfiguration.Load();
 
             // Note: for Azure you need a separate deployment for Dall-E-3 specific models
-            Connection = Configurations.ActiveImageConnection; // Configurations["Azure OpenAi Dall-E"];
-            // Connection = Configurations["OpenAI Dall-E"];
+            Connection = Configurations.ActiveImageConnection; // Configurations["Azure OpenAi gpt-image-2.5"];
+            
 
             if (Connection == null)
-                throw new InvalidOperationException("No Dall-E-3 configuration found.");
+                throw new InvalidOperationException("No Image configuration found.");
 
             ImagePrompt.DefaultImageStoragePath = Path.GetFullPath("images/GeneratedImages");
         }

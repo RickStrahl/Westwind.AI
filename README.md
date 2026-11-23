@@ -63,7 +63,7 @@ For image generation:
 ```cs
 var connection = new OpenAiConnection() {
    ApiKey = myApiKey,
-   ModelId = "dall-e-3",
+   ModelId = "gpt-image-2.5-sunburst",
    OperationMode = AiOperationModes.ImageGeneration
 };
 ```
@@ -191,7 +191,7 @@ ImageGeneration works through an `ImagePrompt` class that acts as input and outp
 // Manual Connection
 var connection = new OpenAiConnection() {
    ApiKey = myApiKey,
-   ModelId = "dall-e-3",
+   ModelId = "gpt-image-2.5-sunburst",
    OperationMode = AiOperationModes.ImageGeneration
 };
 
@@ -374,17 +374,17 @@ This class can be used as a container for multiple connections that you can easi
       "ApiKeyHeaderScheme": "Bearer",
       "Endpoint": "https://api.openai.com/v1/",
       "EndpointTemplate": "{0}/{1}",
-      "ModelId": "gpt-3.5-turbo",
+      "ModelId": "gpt-6.2-Luna",
       "ApiVersion": null,
       "ProviderMode": "OpenAi",
       "OperationMode": "Completions"
     },
     {
-      "Name": "Azure OpenAi",
+      "Name": "Azure OpenAi Sol",
       "EncryptedApiKey": "01BA5CC...442@|-|@",
       "Endpoint": "https://rasopenaisample.openai.azure.com",
       "EndpointTemplate": "{0}/openai/v1/{1}",
-      "ModelId": "Gpt35",
+      "ModelId": "gpt-6-sol",   // Deployment name in Azure! I match DM model name
       "ApiVersion": null,
       "ProviderMode": "AzureOpenAi",
       "OperationMode": "Completions"
@@ -420,21 +420,21 @@ This class can be used as a container for multiple connections that you can easi
       "OperationMode": "Completions"
     },
     {
-      "Name": "OpenAI Dall-E",
+      "Name": "OpenAI gpt-image-2.5-sunburst",
       "EncryptedApiKey": "1806416...2ACE@|-|@",
       "Endpoint": "https://api.openai.com/v1/",
       "EndpointTemplate": "{0}/{1}",
-      "ModelId": "dall-e-3",
+      "ModelId": "gpt-image-2.5-sunburst",
       "ApiVersion": null,
       "ProviderMode": "OpenAi",
       "OperationMode": "ImageGeneration"
     },
     {
-      "Name": "Azure OpenAi Dall-E",
+      "Name": "Azure OpenAi gpt-image-2.5-sunburst",
       "EncryptedApiKey": "01B2C29E...E9EA@|-|@",
       "Endpoint": "https://rasopenaisample.openai.azure.com",
       "EndpointTemplate": "{0}/openai/v1/{1}",
-      "ModelId": "ImageGenerations",
+      "ModelId": "gpt-image-2.5-sunburst",   // deployment name in Azure! I match DM model name
       "ApiVersion": null,
       "ProviderMode": "AzureOpenAi",
       "OperationMode": "ImageGeneration"
@@ -564,7 +564,7 @@ var config = new OpenAiConnection() {
 ```cs
 var config = new OpenAiConnection() {
    ApiKey = myApiKey,
-   ModelId = "dall-e-3",
+   ModelId = "gpt-image-2.5-sunburst",
    OperationMode = AiOperationModes.ImageGeneration
 };
 ```

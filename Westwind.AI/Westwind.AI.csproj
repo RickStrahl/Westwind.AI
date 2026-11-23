@@ -1,11 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<TargetFrameworks>net11.0;net10.0</TargetFrameworks>
-		<Version>0.6</Version>
+		<Version>0.7</Version>
 		<LangVersion>latest</LangVersion>
 		<Authors>Rick Strahl, West Wind Technologies</Authors>
 		<Company>West Wind Technologies</Company>
-		<Copyright>Rick Strahl, West Wind Technologies, 2023-2025</Copyright>
+		<Copyright>Rick Strahl, West Wind Technologies, 2023-2026</Copyright>
 		<Description>
 			A small OpenAI API Client for .NET that provides access to
 			OpenAi Completion and ImageGeneration APIs. Supports OpenAi, Azure OpenAi
@@ -40,9 +40,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.Extensions.AI" Version="10.11.0" />
-		<PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.0" />		
-		<PackageReference Include="Westwind.Utilities" Version="5.3.6.1" />		
+		<PackageReference Include="Microsoft.Extensions.AI" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.1" />		
+		<PackageReference Include="Westwind.Utilities" Version="5.3.8" />		
 	</ItemGroup>
 
 	<ItemGroup>

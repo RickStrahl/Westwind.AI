@@ -74,6 +74,8 @@ This library provides basic Chat Completions that directly pass messages to the 
 
 This library is geared towards simple interactions that provide small and fast local application integrations especially for working with local models.
 
+For typical quick text operations such as summarization, translation, and grammar cleanup, `gpt-5-mini` is a recommended general-purpose model.
+
 ```csharp
 // Load pre-configured connection
 // var config = OpenAiConnectionConfiguration.Load();
@@ -327,7 +329,7 @@ This class can be used as a container for multiple connections that you can easi
       "ApiKeyHeaderScheme": "Bearer",
       "Endpoint": "https://api.openai.com/v1/",
       "EndpointTemplate": "{0}/{1}",
-      "ModelId": "gpt-6.2-Luna",
+      "ModelId": "gpt-5-mini",
       "ApiVersion": null,
       "ProviderMode": "OpenAi",
       "OperationMode": "Completions"
@@ -337,7 +339,7 @@ This class can be used as a container for multiple connections that you can easi
       "EncryptedApiKey": "01BA5CC...442@|-|@",
       "Endpoint": "https://rasopenaisample.openai.azure.com",
       "EndpointTemplate": "{0}/openai/v1/{1}",
-      "ModelId": "gpt-6-sol",   // Deployment name in Azure! I match DM model name
+      "ModelId": "Gpt5MiniDeployment",   // Deployment name in Azure
       "ApiVersion": null,
       "ProviderMode": "AzureOpenAi",
       "OperationMode": "Completions"
@@ -347,27 +349,27 @@ This class can be used as a container for multiple connections that you can easi
      "EncryptedApiKey": "02AC6CD...342@|-|@",
      "Endpoint": "https://integrate.api.nvidia.com/v1/",
      "EndpointTemplate": "{0}/{1}",
-     "ModelId": "meta/llama-3.1-405b-instruct",
+     "ModelId": "meta/llama-3.1-8b-instruct",
      "ApiVersion": null,
      "ProviderMode": "Nvidia",
      "OperationMode": "Completions"
     },
     {
-      "Name": "Ollama llama3",
+      "Name": "Ollama llama3.2",
       "EncryptedApiKey": "",
       "Endpoint": "http://127.0.0.1:11434/v1/",
       "EndpointTemplate": "{0}/{1}",
-      "ModelId": "llama3",
+      "ModelId": "llama3.2:3b",
       "ApiVersion": null,
       "ProviderMode": "Ollama",
       "OperationMode": "Completions"
     },
     {
-      "Name": "Ollama Phi3",
+      "Name": "Ollama Qwen3",
       "EncryptedApiKey": "",
       "Endpoint": "http://127.0.0.1:11434/v1/",
       "EndpointTemplate": "{0}/{1}",
-      "ModelId": "phi3",
+      "ModelId": "qwen3:4b",
       "ApiVersion": null,
       "ProviderMode": "Ollama",
       "OperationMode": "Completions"
@@ -463,7 +465,7 @@ connection.ApiKey = apiKey;
 
 Assert.IsTrue(connection.ProviderMode == AiProviderModes.OpenAi,"Incorrect Provider Mode");
 Assert.IsTrue(connection.OperationMode == AiOperationModes.Completions,"Incorrect Operation Mode");
-Assert.IsTrue(connection.ModelId == "gpt-4.1-nano","Incorrect Model"); // default 
+Assert.IsTrue(connection.ModelId == "gpt-4.1-nano","Incorrect Model"); // quick text default
 // Important - API key is encrypted for storage but returned decrypted from ApiKey
 Assert.AreEqual(connection.ApiKey, apiKey,"Incorrect ApiKey");
 ```            
@@ -507,7 +509,7 @@ This is the easiest configuration as you only need to set the **ApiKey** and **M
 ```cs
 var config = new OpenAiConnection() {
    ApiKey = myApiKey,
-   ModelId = "gpt-4"
+   ModelId = "gpt-6-luna"
 };
 ```
 
@@ -548,7 +550,7 @@ And you need an **ApiKey** to access the API. Api versions are optional when you
 ```cs
 var config = new AzureOpenAiConnection() {
    ApiKey = myApiKey,
-   ModelId = "Gtp4oMiniDeployment",   
+   ModelId = "Gpt5MiniDeployment",
    Endpoint = "https://myAzureSite.openai.azure.com",
    OperationMode = AiOperationModes.Completions
 };
@@ -558,13 +560,13 @@ var config = new AzureOpenAiConnection() {
 #### Ollama Local
 You can also use any local LLMs that support OpenAI. If you use the popular Ollama AI Client locally you can host any of its models by running `ollama serve` after `ollama pull <model>` the model desired. 
 
-Using Ollama you only specify the **ModelId** which references any of the models that are installed in your local Ollama setup (`llama3`, `phi3.5`, `mistral` etc.)
+Using Ollama you only specify the **ModelId** which references any of the models that are installed in your local Ollama setup (`llama3.2:3b`, `qwen3:4b`, `mistral` etc.)
 
 **For Completions**
 
 ```cs
 var config = new OllamaOpenAiConnection() {
-   ModelId = "phi3.5" // "llama3"
+   ModelId = "llama3.2:3b" // "qwen3:4b"
 };
 ```
 
@@ -586,7 +588,7 @@ Here's an example using NVIDIA's OpenAI API:
 // nvidia OpenAI
 var config = new OpenAiConnection() {
    ApiKey = nvidiaApiKey,
-   ModelId = "meta/llama-3.1-405b-instruct",
+   ModelId = "meta/llama-3.1-8b-instruct",
    Endpoint = "https://integrate.api.nvidia.com/v1/"
 };
 ```

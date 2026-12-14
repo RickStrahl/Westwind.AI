@@ -3,7 +3,7 @@
  
 ![Westwind.AI Logi - Lightbulb Pen](https://raw.githubusercontent.com/RickStrahl/Westwind.AI/master/Icon_200.png)
 
-A self-contained library that talks directly to the OpenAI HTTP API without major dependencies with explicit support for:
+A focused .NET client for chat completions, image generation and editing, and text-to-speech operations with explicit support for:
 
 * OpenAI
 * Azure OpenAI
@@ -19,7 +19,7 @@ A self-contained library that talks directly to the OpenAI HTTP API without majo
 * Nvidia
 * Any OpenAI-compatible API
 
-The purpose of this library is to provide a **minimal dependencies client for raw OpenAi Completions and Image Generation operations**. It also provides a simple connection configuration interface that facilitates managing multiple connections to different in applications via simple Json configuration.  
+The library provides a small, consistent API over OpenAI-compatible services. Chat completions use `Microsoft.Extensions.AI` for standard OpenAI bearer authentication and an HTTP fallback for custom authentication and compatible endpoints. Image, voice, and other raw operations use direct HTTP requests. It also provides a simple connection configuration interface for managing multiple providers in applications through JSON configuration.
 
 This is meant for lightweight integrations into existing applications that have simple, one-off AI integration needs and don't need advanced features although it's also possible to build more sophisticated interfaces like a chat Ui.
   
@@ -30,7 +30,7 @@ This library supports:
     * Text Summary
     * Translation
     * Grammar Check
-* Image Generation via `ImageGeneration`
+* Image generation and editing via `OpenAiImageGeneration`
 * Text to Speech via `TextToSpeechGeneration`
 * Chat History for multi-request context
 * Easy connection creation and multiple connection management
@@ -39,11 +39,10 @@ This library supports:
 
 .NET Targets:
 
+* .NET11.0
 * .NET10.0
-* .NET8.0
-* .NET472
 
-> If you need streaming interfaces or want to do extended processing on your AI results with  custom functions, MCP integration or other add-on operations, then using one of the more powerful and heavy dependencies tools like [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai) makes good sense.
+> If you need streaming interfaces or advanced processing with custom functions, MCP integration, or other add-on operations, use [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai) directly.
 
 ## Usage Examples
 
@@ -52,8 +51,8 @@ You can use manual configuration like this for connecting to the OpenAI API:
 
 ```cs
 var connection = new OpenAiConnection() {
-   ApiKey = myApiKey,
-   ModelId = "gpt-4o-mini",
+   ApiKey = myApiKey,  // or use Env vars: "%OPENAI_KEY%"
+   ModelId = "gpt-6-luna",
    // OperationMode = AiOperationModes.Completions  // default
 };
 ```
@@ -83,12 +82,12 @@ This library is geared towards simple interactions that provide small and fast l
 // Manual Connection
 var connection = new OpenAiConnection() {
    ApiKey = myApiKey,
-   ModelId = "gpt-4o-mini",
+   ModelId = "gpt-6-luna",
    OperationMode = AiOperationModes.Completions
 };
 
 
-var completion = new GenericAiChatClient(connection);
+var completion = connection.GetChatClient();
 completion.CaptureRequestData = true;
           
 string resultText = await completion.Complete(
@@ -135,7 +134,7 @@ Console.WriteLine("\n\n" + completion.LastResponseJson);
 ```
 
 ### Keep track of Chat History
-You can keep track of the Chat History if you keep the AiChatClient around and use `IncludeHistory`:
+You can retain chat history by reusing a `GenericAiChatClient` and passing `includeHistory: true`:
 
 ```csharp
 string bornDate = DateTime.Now.AddYears(-30).ToString("MMMM yyyy");
@@ -163,7 +162,7 @@ string result = await completion.Complete([
 Assert.IsNotNull(result, completion.ErrorMessage);
 Console.WriteLine(result);
 
-// continue conversion with the previous in chat history (uses completion.HttpClient.ChatHistory)
+// Continue the conversation with the messages retained by the client.
 result = await completion.Complete("Tell me about my birth city.", 
                                    includeHistory: true);
 
@@ -177,11 +176,11 @@ Console.WriteLine("---\n" + completion.LastResponseJson);
 
 
 ### Image Generation
-You can use OpenAI image generation APIs using OpenAi and Azure OpenAi  to generate images from prompt text. Images are generated and captured along with revised prompts that you can save.
+You can use OpenAI-compatible image APIs with OpenAI or Azure OpenAI to generate images from text, or to process one or more reference images. Images are captured on the `ImagePrompt` instance together with any revised prompt returned by the provider.
 
-ImageGeneration works through an `ImagePrompt` class that acts as input and output for an individual image generation request.
+`OpenAiImageGeneration.Generate` uses the image generation endpoint for text-only requests. When `ImagePrompt.BaseImages` contains reference images, it uses the image editing endpoint instead. `BaseImages` accepts local PNG, JPEG, and WebP files, HTTP or HTTPS image URLs, and base64 data URLs.
 
-**Capturing to a Url**
+**Generate an image**
 
 ```cs
 // Load pre-configured connection
@@ -195,7 +194,7 @@ var connection = new OpenAiConnection() {
    OperationMode = AiOperationModes.ImageGeneration
 };
 
-var generator = new OpenAiImageGeneration(connection);
+var generator = connection.GetImageGenerationClient();
 
 // Optionally capture raw request data for debugging
 generator.AiHttpClient.CaptureRequestData = true;
@@ -204,100 +203,54 @@ var imagePrompt = new ImagePrompt()
 {
     Prompt = "A bear holding on to a snowy mountain peak, waving a beer glass in the air. Poster style, with a black background in goldenrod line art",
     ImageSize = "1024x1024",
-    ImageQuality = "standard",
-    ImageStyle = "vivid"
+    ImageQuality = "high",
+    Model = connection.ModelId
 };
 
-// Generate and set properties on `imagePrompt` instance
-bool result = await generator.Generate(imagePrompt), generator.ErrorMessage);
+if (!await generator.Generate(imagePrompt))
+    throw new InvalidOperationException(generator.ErrorMessage);
 
-Assert.IsTrue(result, generator.ErrorMessage);
+// GPT image models return base64 image data.
+byte[] imageBytes = imagePrompt.GetBytesFromBase64();
 
-// prompt returns an array of images, but for Dall-e-3 it's always one
-// so FirstImage returns the first image and FirstImageUrl returns the url.
-var imageUrl = imagePrompt.FirstImageUrl;
-Console.WriteLine(imageUrl);
-Console.WriteLine(imagePrompt.RevisedPrompt);
+// Saves into ImageFolderPath and sets ImageFilename.
+string imageFile = imagePrompt.SaveImageFromBase64();
+Console.WriteLine("File generated: " + imageFile);
 
-// Display the image as a Url
-ShellUtils.GoUrl(imageUrl);
-
-// You can optionally download the image from the captured URL to a local file
-// Default folder is %temp%\openai-images\images or specify `ImageFolderPath`
-// imagePrompt.ImageFolderPath = "c:\\temp\\openai-images\\"; 
-Assert.IsTrue(await imagePrompt.DownloadImageToFile(), "Image saving failed: " + generator.ErrorMessage);
-
-string imageFile = imagePrompt.ImageFilePath;
-Console.WriteLine(imageFile);
-
-Console.WriteLine(JsonSerializationUtils.Serialize(imagePrompt, formatJsonOutput: true));
-
+if (!string.IsNullOrEmpty(imagePrompt.RevisedPrompt))
+    Console.WriteLine(imagePrompt.RevisedPrompt);
 ```
 
-**Capture binary image as base64**
+### Reference Image Inputs with `BaseImages`
+
+Set `BaseImages` to provide one or more source images for editing or composition. The files are embedded into the editing request as base64 data URLs; HTTP URLs are downloaded and data URLs are passed through. Refer to individual inputs by their order in the written prompt. Use an image model that supports editing and set `Model` to the connection's model ID or Azure deployment name.
 
 ```csharp
-var config = OpenAiConnectionConfiguration.Load();
-var connection = config.ActiveImageConnection;
-
-var generator = new OpenAiImageGeneration(connection);        
-
-var imagePrompt = new ImagePrompt()
-{
-    Prompt = "A bear holding on to a snowy mountain peak, waving a beer glass in the air. Poster style, with a black background in goldenrod line art",
-    ImageSize = "1024x1024",
-    ImageQuality = "standard",
-    ImageStyle = "vivid"
-};
-
-bool result = await generator.Generate(imagePrompt, 
-                            outputFormat: ImageGenerationOutputFormats.Base64);
-
-// Generate and set properties on `imagePrompt` instance
-Assert.IsTrue(result, generator.ErrorMessage);
-
-// prompt returns an array of images, but for Dall-e-3 it's always one
-// so FirstImage returns the first image.
-byte[] bytes =  imagePrompt.GetBytesFromBase64();
-Assert.IsNotNull(bytes);
-
-string file = await imagePrompt.SaveImageFromBase64();        
-Assert.IsTrue(File.Exists(file));
-
-// show image in OS viewer
-Console.WriteLine("File generated: " + file);
-ShellUtils.GoUrl(file);
-```
-
-### Generate from multiple reference images
-
-Set `BaseImageFiles` to combine reference images with written instructions.
-`Generate` automatically uses the image editing API when reference images are supplied;
-without them, it continues to use the text-to-image generation API.
-Both requests use JSON; reference files are embedded as base64 data URLs in the
-editing request's `images` array.
-Use a GPT image model that supports editing, such as `gpt-image-1.5`.
-Reference files can be PNG, JPEG, or WebP.
-
-```csharp
-var generator = new OpenAiImageGeneration(connection);
+var generator = connection.GetImageGenerationClient();
 var imagePrompt = new ImagePrompt
 {
     Model = connection.ModelId,
-    Prompt = "Use the first image as the landscape. Place the stylized sun from " +
-             "the second image in its sky, harmonizing the colors into one cohesive scene.",
-    BaseImageFiles = new[]
-    {
+    Prompt = """
+        Use the first image as the landscape. Place the stylized sun from
+        the second image in its sky and harmonize the colors into one cohesive scene.
+        Preserve the foreground details and the Arlington sign.
+        """,
+    BaseImages =
+    [
+        // Use files from disk
         Path.GetFullPath(@"Images\ArlingtonBackLoop.png"),
-        Path.GetFullPath(@"Images\StylizedSun.png")
-    },
-    ImageSize = "1024x1024"
+        // or Urls (including `data:` Urls)
+        "https://example.com/reference/StylizedSun.png"
+    ],
+    ImageSize = "1024x1024",
+    ImageQuality = "high"
 };
 
 if (!await generator.Generate(imagePrompt))
     throw new InvalidOperationException(generator.ErrorMessage);
 
 string file = imagePrompt.SaveImageFromBase64();
+Console.WriteLine("Processed image: " + file);
 ```
 
 ## Specialized AI Completions
@@ -327,7 +280,7 @@ Console.WriteLine(result);
 
 ```csharp
 var translator = new AiTextOperations(connection);
-translator.AiHttpClient.CaptureRequestData = true;
+translator.CaptureRequestData = true;
 
 Console.WriteLine("Using: " + connection.Name);
 
@@ -515,10 +468,11 @@ Assert.IsTrue(connection.ModelId == "gpt-4.1-nano","Incorrect Model"); // defaul
 Assert.AreEqual(connection.ApiKey, apiKey,"Incorrect ApiKey");
 ```            
 
-Alternately you can use the name as a string (easier to use from UI):
+You can also create a connection from a provider name (useful when the value comes from a UI):
 
 ```cs
-var connection = OpenAiConnection.Create("OpenAi", "Open AI Connection");
+var connection = OpenAiConnection.Create("OpenAi");
+connection.Name = "Open AI Connection";
 ```
 
 The provider modes are:
